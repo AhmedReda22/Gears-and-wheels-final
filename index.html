@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Gear Puzzle Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <style>
+    * {
+      touch-action: manipulation;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+    
+    body {
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(180deg, #0a0f1f, #1b263b);
+      overflow: hidden;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: white;
+      width: 100vw;
+      height: 100vh;
+      position: fixed;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #ui {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      justify-content: space-between;
+      width: 90%;
+      max-width: 1000px;
+      font-size: 24px;
+      font-weight: bold;
+      z-index: 10;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 15px 25px;
+      border-radius: 15px;
+      box-shadow: 0 0 20px rgba(0, 100, 255, 0.5);
+    }
+    #timer-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #timer-label {
+      font-size: 16px;
+      margin-bottom: 5px;
+      color: #aaa;
+    }
+    #timer {
+      font-size: 32px;
+      color: #4fc3f7;
+      text-shadow: 0 0 10px rgba(79, 195, 247, 0.7);
+    }
+    #level {
+      font-size: 28px;
+      color: #ffcc00;
+      text-shadow: 0 0 10px rgba(255, 204, 0, 0.7);
+    }
+    #message {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 52px;
+      color: gold;
+      text-align: center;
+      text-shadow: 0 0 15px rgba(255, 215, 0, 0.9);
+      display: none;
+      z-index: 10;
+      background: rgba(0, 0, 0, 0.85);
+      padding: 30px 50px;
+      border-radius: 20px;
+      border: 3px solid gold;
+      box-shadow: 0 0 30px rgba(255, 215, 0, 0.7);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.05); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+    #connection-status {
+      position: absolute;
+      top: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    #countdown {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.9);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 180px;
+      color: #4fc3f7;
+      text-shadow: 0 0 20px rgba(79, 195, 247, 0.9);
+      z-index: 20;
+      display: none;
+    }
+    #start-screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #0a0f1f, #1b263b);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 30;
+    }
+    #start-screen::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: url('imgs/bg.png');
+      background-size: cover;
+      background-position: center;
+      opacity: 0.7;
+      z-index: -1;
+    }
+    #start-screen::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.3);
+      z-index: -1;
+    }
+    #level-selection {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #0a0f1f, #1b263b);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 25;
+      display: none;
+    }
+    #level-selection::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: url('imgs/bg.png');
+      background-size: cover;
+      background-position: center;
+      opacity: 0.7;
+      z-index: -1;
+    }
+    #level-selection::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.3);
+      z-index: -1;
+    }
+    #start-title {
+      font-size: 72px;
+      color: #ffcc00;
+      text-shadow: 0 0 20px rgba(255, 204, 0, 0.8);
+      margin-bottom: 30px;
+      animation: glow 2s infinite alternate;
+      text-align: center;
+      padding: 0 20px;
+      z-index: 1;
+    }
+    @keyframes glow {
+      from { text-shadow: 0 0 20px rgba(255, 204, 0, 0.8); }
+      to { text-shadow: 0 0 30px rgba(255, 204, 0, 1), 0 0 40px rgba(255, 204, 0, 0.8); }
+    }
+    #start-button {
+      background: linear-gradient(45deg, #4fc3f7, #2196f3);
+      border: none;
+      padding: 20px 50px;
+      font-size: 28px;
+      color: white;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 0 20px rgba(79, 195, 247, 0.5);
+      min-width: 200px;
+      min-height: 60px;
+      margin-top: 20px;
+      z-index: 1;
+    }
+    #start-button:hover, #start-button:active {
+      transform: scale(1.05);
+      box-shadow: 0 0 30px rgba(79, 195, 247, 0.8);
+    }
+    #levels-container {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 15px;
+      margin: 30px 0;
+      max-width: 800px;
+      padding: 0 20px;
+      z-index: 1;
+    }
+    .level-button {
+      background: linear-gradient(45deg, #4fc3f7, #2196f3);
+      border: none;
+      width: 100px;
+      height: 100px;
+      border-radius: 20px;
+      font-size: 24px;
+      font-weight: bold;
+      color: white;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 0 15px rgba(79, 195, 247, 0.5);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .level-button:hover {
+      transform: scale(1.1);
+      box-shadow: 0 0 25px rgba(79, 195, 247, 0.8);
+    }
+    .level-button.completed {
+      background: linear-gradient(45deg, #4caf50, #2e7d32);
+      box-shadow: 0 0 15px rgba(76, 175, 80, 0.5);
+    }
+    .level-difficulty {
+      font-size: 12px;
+      margin-top: 5px;
+      opacity: 0.8;
+    }
+    #back-button {
+      background: linear-gradient(45deg, #9e9e9e, #616161);
+      border: none;
+      padding: 15px 30px;
+      font-size: 20px;
+      color: white;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 0 15px rgba(158, 158, 158, 0.5);
+      margin-top: 20px;
+      z-index: 1;
+    }
+    #back-button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 20px rgba(158, 158, 158, 0.8);
+    }
+    .gear-icon {
+      display: inline-block;
+      margin: 0 10px;
+      animation: spin 2s linear infinite;
+    }
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+    #loading {
+      position: absolute;
+      top: 60%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 18px;
+      color: #4fc3f7;
+      display: none;
+      z-index: 1;
+    }
+    
+    /* Character and Speech Bubble */
+    #character-container {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 10;
+      display: none;
+    }
+    #character {
+      width: 300px;
+      height: 450px;
+      background: transparent;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    #speech-bubble {
+      width: 500px;
+      height: 200px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      color: #000000;
+      font-size: 20px;
+      font-weight: bold;
+      padding: 40px 60px;
+      box-sizing: border-box;
+      background-image: url('imgs/bubble-speech.png');
+      background-size: 100% 100%;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    /* تحسينات للشاشات الكبيرة */
+    @media (min-width: 768px) {
+      #start-title {
+        font-size: 96px;
+      }
+      #start-button {
+        padding: 25px 60px;
+        font-size: 32px;
+        min-width: 250px;
+        min-height: 70px;
+      }
+      #message {
+        font-size: 64px;
+        padding: 40px 60px;
+      }
+      .level-button {
+        width: 120px;
+        height: 120px;
+        font-size: 28px;
+      }
+      #character {
+        width: 350px;
+        height: 500px;
+      }
+      #speech-bubble {
+        width: 550px;
+        height: 220px;
+        font-size: 22px;
+        padding: 45px 70px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="start-screen">
+    <div id="start-title">GEAR PUZZLE</div>
+    <button id="start-button">START GAME</button>
+    <div id="loading">Loading game assets...</div>
+  </div>
+  
+  <div id="level-selection">
+    <div id="start-title">SELECT LEVEL</div>
+    <div id="levels-container">
+      <!-- سيتم إنشاء أزرار المستويات بالجافاسكريبت -->
+    </div>
+    <button id="back-button">BACK TO MENU</button>
+  </div>
+  
+  <div id="ui" style="display: none;">
+    <div id="level">Level 1</div>
+    <div id="timer-container">
+      <div id="timer-label">TIME REMAINING</div>
+      <div id="timer">60</div>
+    </div>
+  </div>
+  <div id="connection-status" style="display: none;">Connected Gears: 1/5</div>
+  <div id="message">Well done young explorer! 🎉</div>
+  <div id="countdown">3</div>
+  
+  <!-- Character and Speech Bubble -->
+  <div id="character-container">
+    <div id="speech-bubble">
+      Drag the gears to connect them all to set the machine in motion
+    </div>
+    <div id="character">CHARACTER</div>
+  </div>
+  
+  <canvas id="gameCanvas"></canvas>
+
+  <script>
+    // المتغيرات العامة
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const startScreen = document.getElementById("start-screen");
+    const levelSelection = document.getElementById("level-selection");
+    const startButton = document.getElementById("start-button");
+    const backButton = document.getElementById("back-button");
+    const levelsContainer = document.getElementById("levels-container");
+    const loading = document.getElementById("loading");
+    const ui = document.getElementById("ui");
+    const connectionStatus = document.getElementById("connection-status");
+    const timerEl = document.getElementById("timer");
+    const messageEl = document.getElementById("message");
+    const connectionStatusEl = document.getElementById("connection-status");
+    const countdownEl = document.getElementById("countdown");
+    const levelEl = document.getElementById("level");
+    const characterContainer = document.getElementById("character-container");
+    const characterEl = document.getElementById("character");
+    const speechBubbleEl = document.getElementById("speech-bubble");
+
+    let gears = [];
+    let dragGear = null;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+    let timeLeft = 60;
+    let gameInterval = null;
+    let isGameRunning = false;
+    let animationId = null;
+    let currentLevel = 1;
+    let completedLevels = new Set();
+
+    // تعريف المستويات مع زيادة الوقت
+    const levels = {
+      1: { time: 90, gears: 5, difficulty: "Easy", color: "#4caf50" },
+      2: { time: 85, gears: 6, difficulty: "Easy", color: "#4caf50" },
+      3: { time: 80, gears: 7, difficulty: "Medium", color: "#ff9800" },
+      4: { time: 75, gears: 8, difficulty: "Medium", color: "#ff9800" },
+      5: { time: 70, gears: 9, difficulty: "Hard", color: "#f44336" },
+      6: { time: 65, gears: 10, difficulty: "Hard", color: "#f44336" },
+      7: { time: 60, gears: 11, difficulty: "Expert", color: "#9c27b0" },
+      8: { time: 55, gears: 12, difficulty: "Expert", color: "#9c27b0" },
+      9: { time: 50, gears: 13, difficulty: "Master", color: "#ff5722" },
+      10: { time: 45, gears: 14, difficulty: "Master", color: "#ff5722" }
+    };
+
+    // ✅ Fullscreen
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      // إعادة تعيين مواقع التروس عند تغيير حجم الشاشة
+      if (isGameRunning) {
+        initializeGears();
+      }
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    // تحميل الصور
+    const backgroundImage = new Image();
+    backgroundImage.src = 'imgs/bg.png';
+    backgroundImage.onerror = function() {
+      console.log("Background image not found, using default background");
+    };
+
+    const bubbleSpeechImage = new Image();
+    bubbleSpeechImage.src = 'imgs/bubble-speech.png';
+    bubbleSpeechImage.onerror = function() {
+      console.log("Bubble speech image not found, using default style");
+    };
+
+    const characterImage = new Image();
+    characterImage.src = 'imgs/charachter.png';
+    characterImage.onerror = function() {
+      console.log("Character image not found, using placeholder");
+    };
+
+    class Gear {
+      constructor(x, y, r, teeth, color, fixed = false) {
+        this.x = x;
+        this.y = y;
+        this.r = r;
+        this.teeth = teeth;
+        this.color = color;
+        this.fixed = fixed;
+        this.dragging = false;
+        this.angle = 0;
+        this.connected = [];
+        this.isRotating = false;
+        this.direction = 1;
+        this.rotationSpeed = 0.015;
+        this.originalX = x;
+        this.originalY = y;
+      }
+
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+
+        // الجسم
+        ctx.beginPath();
+        ctx.arc(0, 0, this.r - 12, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+
+        // المركز
+        ctx.beginPath();
+        ctx.arc(0, 0, this.r / 4, 0, Math.PI * 2);
+        ctx.fillStyle = "#333";
+        ctx.fill();
+
+        // الأسنان
+        for (let i = 0; i < this.teeth; i++) {
+          ctx.rotate((2 * Math.PI) / this.teeth);
+          ctx.fillStyle = this.isRotating ? "#fff" : "#ddd";
+          ctx.fillRect(this.r - 16, -6, 12, 12);
+        }
+
+        ctx.restore();
+
+        // رسم خطوط الاتصال
+        this.connected.forEach(gear => {
+          ctx.beginPath();
+          ctx.moveTo(this.x, this.y);
+          ctx.lineTo(gear.x, gear.y);
+          ctx.strokeStyle = this.isRotating && gear.isRotating ? "#0f0" : "#f00";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+
+        // تأثير السحب
+        if (this.dragging) {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.r + 5, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+      }
+
+      update() {
+        if (this.isRotating) {
+          this.angle += this.rotationSpeed * this.direction;
+        }
+      }
+
+      // تحقق من التصاق الأسنان بدقة
+      canConnect(gear) {
+        const dx = this.x - gear.x;
+        const dy = this.y - gear.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        
+        // المسافة المثالية للاتصال (مجموع نصف القطرين)
+        const idealDistance = this.r + gear.r - 10;
+        
+        // المسموح بها للاتصال (هامش صغير جداً)
+        const tolerance = 5;
+        
+        // حساب الزاوية بين الترسين
+        const angle = Math.atan2(dy, dx);
+        
+        // حساب زاوية السن للترس الأول
+        const thisToothAngle = this.angle % (2 * Math.PI / this.teeth);
+        
+        // حساب زاوية السن للترس الثاني
+        const gearToothAngle = gear.angle % (2 * Math.PI / gear.teeth);
+        
+        // زاوية السن المثالية للاتصال (مواجهة مباشرة)
+        const idealToothAngle = Math.PI; // 180 درجة
+        
+        // التحقق من محاذاة الأسنان
+        const thisToothAligned = Math.abs(thisToothAngle) < 0.2;
+        const gearToothAligned = Math.abs(gearToothAngle) < 0.2;
+        
+        return Math.abs(dist - idealDistance) < tolerance && 
+               (thisToothAligned || gearToothAligned);
+      }
+
+      connect(gear) {
+        if (this.canConnect(gear) && !this.connected.includes(gear)) {
+          this.connected.push(gear);
+          return true;
+        }
+        return false;
+      }
+
+      disconnect(gear) {
+        const index = this.connected.indexOf(gear);
+        if (index > -1) {
+          this.connected.splice(index, 1);
+        }
+      }
+
+      isInside(mx, my) {
+        return Math.sqrt((mx - this.x) ** 2 + (my - this.y) ** 2) < this.r;
+      }
+
+      propagateRotation() {
+        this.connected.forEach(g => {
+          if (!g.isRotating) {
+            g.isRotating = true;
+            g.direction = -this.direction;
+            g.propagateRotation();
+          }
+        });
+      }
+
+      reset() {
+        this.x = this.originalX;
+        this.y = this.originalY;
+        this.angle = 0;
+        this.connected = [];
+        this.isRotating = false;
+        this.dragging = false;
+      }
+    }
+
+    function initializeGears() {
+      // تنظيف التروس القديمة
+      gears = [];
+      
+      // إنشاء التروس بناءً على المستوى الحالي
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+      const levelConfig = levels[currentLevel];
+      const gearCount = levelConfig.gears;
+      
+      // الألوان للتروس
+      const gearColors = ["#4fc3f7", "#ff9800", "#9c27b0", "#4caf50", "#f44336", "#ff5722", "#795548", "#607d8b"];
+      
+      // ترسين ثابتين - واحد على اليسار والآخر على اليمين
+      gears.push(new Gear(centerX - 250, centerY, 100, 16, "silver", true));
+      gears.push(new Gear(centerX + 250, centerY, 100, 16, "orange", true));
+      
+      // إنشاء التروس المتحركة بناءً على المستوى
+      for (let i = 2; i < gearCount; i++) {
+        const angle = ((i-2) / (gearCount - 3)) * Math.PI;
+        const distance = Math.min(canvas.width, canvas.height) * 0.2 + (i % 3) * 30;
+        const x = centerX + Math.cos(angle) * distance;
+        const y = centerY + Math.sin(angle) * distance;
+        const radius = 80 - (i % 3) * 10;
+        const teeth = 14 - (i % 3);
+        const color = gearColors[i % gearColors.length];
+        
+        gears.push(new Gear(x, y, radius, teeth, color, false));
+      }
+      
+      // ✅ أول ترس يبدأ يلف
+      gears[0].isRotating = true;
+    }
+
+    // إنشاء أزرار المستويات
+    function createLevelButtons() {
+      levelsContainer.innerHTML = '';
+      
+      for (let i = 1; i <= 10; i++) {
+        const levelButton = document.createElement('button');
+        levelButton.className = 'level-button';
+        levelButton.innerHTML = `
+          ${i}
+          <div class="level-difficulty">${levels[i].difficulty}</div>
+        `;
+        
+        // جميع المستويات مفتوحة
+        if (completedLevels.has(i)) {
+          levelButton.classList.add('completed');
+        }
+        
+        levelButton.addEventListener('click', () => {
+          currentLevel = i;
+          startGame();
+        });
+        
+        levelsContainer.appendChild(levelButton);
+      }
+    }
+
+    // 🖱 دعم الماوس والتاتش
+    function setupEventListeners() {
+      // إزالة المستمعين القديمين أولاً لمنع التكرار
+      canvas.removeEventListener("mousedown", handleMouseDown);
+      canvas.removeEventListener("mousemove", handleMouseMove);
+      canvas.removeEventListener("mouseup", handleMouseUp);
+      canvas.removeEventListener("touchstart", handleTouchStart);
+      canvas.removeEventListener("touchmove", handleTouchMove);
+      canvas.removeEventListener("touchend", handleTouchEnd);
+      
+      // إضافة المستمعين الجدد للماوس
+      canvas.addEventListener("mousedown", handleMouseDown);
+      canvas.addEventListener("mousemove", handleMouseMove);
+      canvas.addEventListener("mouseup", handleMouseUp);
+      
+      // إضافة المستمعين الجدد للتاتش
+      canvas.addEventListener("touchstart", handleTouchStart, { passive: false });
+      canvas.addEventListener("touchmove", handleTouchMove, { passive: false });
+      canvas.addEventListener("touchend", handleTouchEnd);
+    }
+
+    function handleMouseDown(e) {
+      if (!isGameRunning) return;
+      
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      
+      handleStart(mx, my);
+    }
+
+    function handleMouseMove(e) {
+      if (!isGameRunning || !dragGear) return;
+      
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      
+      handleMove(mx, my);
+    }
+
+    function handleMouseUp(e) {
+      if (!isGameRunning || !dragGear) return;
+      handleEnd();
+    }
+
+    function handleTouchStart(e) {
+      if (!isGameRunning) return;
+      
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const touch = e.touches[0];
+      const mx = touch.clientX - rect.left;
+      const my = touch.clientY - rect.top;
+      
+      handleStart(mx, my);
+    }
+
+    function handleTouchMove(e) {
+      if (!isGameRunning || !dragGear) return;
+      
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const touch = e.touches[0];
+      const mx = touch.clientX - rect.left;
+      const my = touch.clientY - rect.top;
+      
+      handleMove(mx, my);
+    }
+
+    function handleTouchEnd(e) {
+      if (!isGameRunning || !dragGear) return;
+      handleEnd();
+    }
+
+    // الدوال المشتركة للماوس والتاتش
+    function handleStart(mx, my) {
+      for (let g of gears) {
+        if (!g.fixed && g.isInside(mx, my)) {
+          dragGear = g;
+          g.dragging = true;
+          dragOffsetX = mx - g.x;
+          dragOffsetY = my - g.y;
+          break;
+        }
+      }
+    }
+
+    function handleMove(mx, my) {
+      if (dragGear) {
+        dragGear.x = mx - dragOffsetX;
+        dragGear.y = my - dragOffsetY;
+        
+        // فصل الاتصالات عند السحب
+        for (let g of gears) {
+          if (g !== dragGear) {
+            dragGear.disconnect(g);
+            g.disconnect(dragGear);
+          }
+        }
+      }
+    }
+
+    function handleEnd() {
+      if (dragGear) {
+        dragGear.dragging = false;
+        
+        // ✅ حاول يوصل مع أي ترس
+        let connectedToAny = false;
+        for (let g of gears) {
+          if (g !== dragGear) {
+            if (dragGear.connect(g)) {
+              g.connect(dragGear);
+              connectedToAny = true;
+            }
+          }
+        }
+        
+        // إذا لم يتم الاتصال بأي ترس، ارجع إلى الموضع الأصلي
+        if (!connectedToAny) {
+          dragGear.x = dragGear.originalX;
+          dragGear.y = dragGear.originalY;
+        }
+        
+        updateRotation();
+        updateConnectionStatus();
+        dragGear = null;
+      }
+    }
+
+    // Start countdown
+    function startCountdown() {
+      return new Promise((resolve) => {
+        countdownEl.style.display = "flex";
+        let count = 3;
+        countdownEl.textContent = count;
+        
+        const countdownInterval = setInterval(() => {
+          count--;
+          if (count > 0) {
+            countdownEl.textContent = count;
+          } else {
+            countdownEl.textContent = "START!";
+            setTimeout(() => {
+              countdownEl.style.display = "none";
+              clearInterval(countdownInterval);
+              resolve();
+            }, 500);
+          }
+        }, 1000);
+      });
+    }
+
+    function startGameTimer() {
+      // تنظيف أي مؤقت قديم أولاً
+      if (gameInterval) {
+        clearInterval(gameInterval);
+      }
+      
+      timeLeft = levels[currentLevel].time;
+      timerEl.textContent = timeLeft;
+      timerEl.style.color = "#4fc3f7";
+      timerEl.style.textShadow = "0 0 10px rgba(79, 195, 247, 0.7)";
+      
+      gameInterval = setInterval(() => {
+        if (timeLeft > 0 && isGameRunning) {
+          timeLeft--;
+          timerEl.textContent = timeLeft;
+          
+          // تغيير لون المؤقت عندما يقل الوقت
+          if (timeLeft <= 10) {
+            timerEl.style.color = "#ff5252";
+            timerEl.style.textShadow = "0 0 10px rgba(255, 82, 82, 0.9)";
+          }
+        } else if (timeLeft <= 0) {
+          endGame("Time's Up! ⏳", false);
+        }
+      }, 1000);
+    }
+
+    function updateConnectionStatus() {
+      const connectedGears = gears.filter(g => g.isRotating).length;
+      connectionStatusEl.textContent = `Connected Gears: ${connectedGears}/${gears.length}`;
+      
+      // تغيير لون النص بناءً على عدد التروس المتصلة
+      if (connectedGears === gears.length) {
+        connectionStatusEl.style.color = "#4caf50";
+      } else if (connectedGears >= gears.length / 2) {
+        connectionStatusEl.style.color = "#ffcc00";
+      } else {
+        connectionStatusEl.style.color = "#ff5252";
+      }
+    }
+
+    function updateRotation() {
+      // إعادة تعيين حالة الدوران
+      gears.forEach(g => {
+        if (!g.fixed) {
+          g.isRotating = false;
+        }
+      });
+      
+      // إعادة تعيين الترس الثابت الأول
+      gears[0].isRotating = true;
+      
+      // نشر الدوران
+      gears[0].propagateRotation();
+    }
+
+    function checkWin() {
+      return gears.every(g => g.isRotating);
+    }
+
+    function endGame(message, isWin = false) {
+      isGameRunning = false;
+      
+      // إيقاف المؤقت
+      if (gameInterval) {
+        clearInterval(gameInterval);
+        gameInterval = null;
+      }
+      
+      if (isWin) {
+        // إضافة المستوى الحالي إلى المستويات المكتملة
+        completedLevels.add(currentLevel);
+      }
+      
+      messageEl.textContent = message;
+      messageEl.style.display = "block";
+      
+      // إعادة التشغيل بعد 5 ثوانٍ
+      setTimeout(() => {
+        resetGame();
+      }, 5000);
+    }
+
+    function resetGame() {
+      // إيقاف الأنيميشن
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+      
+      // إخفاء العناصر
+      messageEl.style.display = "none";
+      ui.style.display = "none";
+      connectionStatus.style.display = "none";
+      characterContainer.style.display = "none";
+      
+      // إظهار شاشة البداية
+      startScreen.style.display = "flex";
+      loading.style.display = "none";
+      
+      // إعادة تعيين حالة اللعبة
+      isGameRunning = false;
+      dragGear = null;
+      
+      // تحديث أزرار المستويات
+      createLevelButtons();
+    }
+
+    // 🎮 Loop
+    function animate() {
+      if (!isGameRunning) {
+        animationId = requestAnimationFrame(animate);
+        return;
+      }
+      
+      // رسم الخلفية
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      // رسم الخلفية الثابتة إذا كانت موجودة
+      if (backgroundImage.complete) {
+        // احتفاظ بنسبة العرض إلى الارتفاع للخلفية
+        const bgAspect = backgroundImage.width / backgroundImage.height;
+        const canvasAspect = canvas.width / canvas.height;
+        
+        let bgWidth, bgHeight, bgX, bgY;
+        
+        if (canvasAspect > bgAspect) {
+          bgWidth = canvas.width;
+          bgHeight = canvas.width / bgAspect;
+          bgX = 0;
+          bgY = (canvas.height - bgHeight) / 2;
+        } else {
+          bgHeight = canvas.height;
+          bgWidth = canvas.height * bgAspect;
+          bgX = (canvas.width - bgWidth) / 2;
+          bgY = 0;
+        }
+        
+        ctx.drawImage(backgroundImage, bgX, bgY, bgWidth, bgHeight);
+      } else {
+        // استخدام خلفية افتراضية إذا لم توجد الصورة
+        ctx.fillStyle = "rgba(0, 0, 0, 0.1)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      
+      // رسم تأثيرات خلفية
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.arc(
+          Math.random() * canvas.width,
+          Math.random() * canvas.height,
+          Math.random() * 3 + 1,
+          0,
+          Math.PI * 2
+        );
+        ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+        ctx.fill();
+      }
+      
+      gears.forEach(g => {
+        g.update();
+        g.draw();
+      });
+
+      if (checkWin()) {
+        endGame("Well done young explorer! 🎉", true);
+      }
+
+      animationId = requestAnimationFrame(animate);
+    }
+
+    // بدء اللعبة
+    function startGame() {
+      levelSelection.style.display = "none";
+      startScreen.style.display = "none";
+      loading.style.display = "block";
+      
+      // تحديث واجهة المستخدم للمستوى الحالي
+      levelEl.textContent = `Level ${currentLevel}`;
+      levelEl.style.color = levels[currentLevel].color;
+      
+      // تأخير بسيط لضمان تحميل كل شيء
+      setTimeout(() => {
+        // إعداد اللعبة
+        initializeGears();
+        setupEventListeners();
+        
+        // إظهار واجهة اللعبة
+        ui.style.display = "flex";
+        connectionStatus.style.display = "block";
+        characterContainer.style.display = "flex";
+        loading.style.display = "none";
+        
+        // تحديث صورة الشخص وفقاعة الكلام إذا كانت الصور متوفرة
+        if (characterImage.complete) {
+          characterEl.style.backgroundImage = `url(${characterImage.src})`;
+          characterEl.style.backgroundSize = 'contain';
+          characterEl.style.backgroundPosition = 'center';
+          characterEl.style.backgroundRepeat = 'no-repeat';
+          characterEl.textContent = '';
+        }
+        
+        if (bubbleSpeechImage.complete) {
+          speechBubbleEl.style.backgroundImage = `url(${bubbleSpeechImage.src})`;
+          speechBubbleEl.style.backgroundSize = '100% 100%';
+          speechBubbleEl.style.backgroundPosition = 'center';
+          speechBubbleEl.style.backgroundRepeat = 'no-repeat';
+          speechBubbleEl.style.backgroundColor = 'transparent';
+          speechBubbleEl.style.border = 'none';
+          speechBubbleEl.style.boxShadow = 'none';
+          speechBubbleEl.style.color = '#000000';
+        }
+        
+        // البدء بعد العد التنازلي
+        startCountdown().then(() => {
+          // بدء اللعبة
+          isGameRunning = true;
+          updateConnectionStatus();
+          startGameTimer();
+          
+          // بدء الأنيميشن إذا لم تكن تعمل
+          if (!animationId) {
+            animate();
+          }
+        });
+      }, 100);
+    }
+
+    // أحداث الأزرار
+    startButton.addEventListener("click", () => {
+      startScreen.style.display = "none";
+      levelSelection.style.display = "flex";
+      createLevelButtons();
+    });
+
+    backButton.addEventListener("click", () => {
+      levelSelection.style.display = "none";
+      startScreen.style.display = "flex";
+    });
+
+    // إضافة مستمع للتاتش للأزرار أيضاً
+    startButton.addEventListener("touchstart", function(e) {
+      e.preventDefault();
+      this.click();
+    });
+
+    backButton.addEventListener("touchstart", function(e) {
+      e.preventDefault();
+      this.click();
+    });
+
+    // التهيئة الأولية
+    setupEventListeners();
+    createLevelButtons();
+  </script>
+</body>
+</html>
